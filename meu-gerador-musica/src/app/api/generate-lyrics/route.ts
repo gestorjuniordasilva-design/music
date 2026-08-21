@@ -5,55 +5,80 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { theme, style } = body;
 
-    const ptWords = ['amor', 'saudade', 'jesus', 'cristo', 'deus', 'vida', 'mundo', 'noite', 'dia', 'festa', 'alegria', 'paz', 'familia', 'casa', 'terra', 'mar', 'sol', 'lua', 'estrela', 'tempo', 'sonho', 'alma', 'liberdade', 'felicidade', 'amigo'];
-    const themeWords = (theme || '').toLowerCase().split(/\s+/);
-    const isPortuguese = (theme && /[àáâãéêíóôõúçÀÁÂÃÉÊÍÓÔÕÚÇ]/.test(theme)) || themeWords.some((w) => ptWords.includes(w));
+    // Detect language from theme input
+    const isPortuguese = theme && /[Ã Ã¡Ã¢Ã£Ã©ÃªÃ­Ã³Ã´ÃµÃºÃ§ÃÃÃÃÃÃÃÃÃÃÃÃ]/.test(theme);
+    const hasLatinChars = theme && /^[a-zA-ZÃ Ã¡Ã¢Ã£Ã©ÃªÃ­Ã³Ã´ÃµÃºÃ§ÃÃÃÃÃÃÃÃÃÃÃÃ\s.,!?'-]+$/.test(theme.trim());
 
-    const langInstruction = isPortuguese
+    // If theme contains Portuguese diacritics or common Portuguese words, generate in Portuguese
+    const ptWords = ['amor', 'saudade', 'jesus', 'cristo', 'deus', 'vida', 'coraÃ§Ã£o', 'mundo', 'noite', 'dia', 'festa', 'alegria', 'paz', 'esperanÃ§a', 'fÃ©', 'famÃ­lia', 'casa', 'terra', 'mar', 'sol', 'lua', 'estrela', 'tempo', 'sonho', 'paixÃ£o', 'alma', 'forÃ§a', 'liberdade', 'felicidade', 'amigo', 'mÃ£e', 'pai'];
+    const themeWords = (theme || '').toLowerCase().split(/\s+/);
+    const hasPtWord = themeWords.some((w: string) => ptWords.includes(w));
+
+    const generateInPortuguese = isPortuguese || hasPtWord;
+
+    let promptText = '';
+    const langInstruction = generateInPortuguese
       ? 'Write the lyrics entirely in Brazilian Portuguese. DO NOT write in English.'
       : 'Write the lyrics in English.';
 
-    let promptText = '';
     if (theme && theme.trim() !== '') {
       promptText = `Write song lyrics in the style of ${style || 'pop'}. The theme is: ${theme}. ${langInstruction} Write a complete song with verse, chorus, and bridge. Write the lyrics only, no explanations. Format with [Verse], [Chorus], [Bridge] labels. Include arrangement notes in brackets where relevant (e.g. [Guitar Solo], [Bass Drop], [Drum Fill]).`;
     } else {
-      promptText = `Write original song lyrics in the style of ${style || 'pop'}. Be creative. ${langInstruction} Write a complete song with verse, chorus, and bridge. Write the lyrics only, no explanations. Format with [Verse], [Chorus], [Bridge] labels.`;
+      promptText = `Write original song lyrics in the style of ${style || 'pop'}. Be creative and write about an interesting topic. ${langInstruction} Write a complete song with verse, chorus, and bridge. Write the lyrics only, no explanations. Format with [Verse], [Chorus], [Bridge] labels.`;
     }
 
     const apiKey = process.env.HUGGINGFACE_API_KEY;
+
     if (!apiKey) {
-      return NextResponse.json({ lyrics: generateFallbackLyrics(isPortuguese), fallback: true });
+      return NextResponse.json({ lyrics: generateFallbackLyrics(generateInPortuguese), fallback: true });
     }
 
     const hfResponse = await fetch(
       'https://api-inference.huggingface.co/models/mistralai/Mixtral-8x7B-Instruct-v0.1',
       {
         method: 'POST',
-        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           inputs: promptText,
-          parameters: { max_new_tokens: 600, temperature: 0.8, top_p: 0.9, return_full_text: false },
+          parameters: {
+            max_new_tokens: 600,
+            temperature: 0.8,
+            top_p: 0.9,
+            return_full_text: false,
+          },
         }),
       }
     );
 
     if (!hfResponse.ok) {
-      return NextResponse.json({ lyrics: generateFallbackLyrics(isPortuguese), fallback: true });
+      console.error('HF lyrics API error:', hfResponse.status);
+      return NextResponse.json({
+        lyrics: generateFallbackLyrics(generateInPortuguese),
+        fallback: true,
+      });
     }
 
     const data = await hfResponse.json();
+
     let lyrics = '';
     if (Array.isArray(data) && data.length > 0 && data[0].generated_text) {
       lyrics = data[0].generated_text.trim();
     } else if (data.generated_text) {
       lyrics = data.generated_text.trim();
     } else {
-      lyrics = generateFallbackLyrics(isPortuguese);
+      lyrics = generateFallbackLyrics(generateInPortuguese);
     }
+
     return NextResponse.json({ lyrics });
   } catch (err) {
     console.error('Erro ao gerar letra:', err);
-    return NextResponse.json({ lyrics: generateFallbackLyrics(false), fallback: true });
+    return NextResponse.json({
+      lyrics: generateFallbackLyrics(false),
+      fallback: true,
+    });
   }
 }
 
@@ -83,6 +108,7 @@ Dancando sem parar, sem se preocupar
 Nada vai me impedir de sonhar
 Esse e o lugar onde eu quero ficar`;
   }
+
   return `[Verse 1]
 Walking down the street tonight
 City lights are shining bright
