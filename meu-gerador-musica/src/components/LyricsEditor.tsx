@@ -43,16 +43,18 @@ export default function LyricsEditor({ lyrics, onLyricsChange, style }: LyricsEd
         Letra da Musica (opcional)
       </label>
 
+      {/* Campo de tema para gerar letra */}
       <div className="flex gap-2">
         <input
           type="text"
           value={theme}
           onChange={(e) => setTheme(e.target.value)}
-          placeholder="Tema da letra (ex: amor, saudade, Jesus Cristo, festa...)"
+          placeholder="Tema da letra (ex: amor, saudade, festa...)"
           className="flex-1 px-4 py-2.5 rounded-xl bg-[#0f0a1a] border border-[#2d2250] text-white placeholder-gray-500 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none transition-all text-sm"
         />
       </div>
 
+      {/* Botoes para gerar letra */}
       <div className="flex gap-2 flex-wrap">
         <button
           onClick={() => handleGenerate(false)}
@@ -72,16 +74,17 @@ export default function LyricsEditor({ lyrics, onLyricsChange, style }: LyricsEd
         </button>
       </div>
 
+      {/* Area de texto da letra */}
       <textarea
         value={lyrics}
         onChange={(e) => onLyricsChange(e.target.value)}
-        placeholder={"Escreva sua letra aqui ou use os botoes acima para gerar automaticamente...\n\n[Verse 1]\nSua letra aqui...\n\n[Guitar Solo]\n\n[Chorus]\nRefrao aqui...\n\n[Bridge]\n[Bass Drop]"}
+        placeholder={"Escreva sua letra aqui ou use os botoes acima para gerar automaticamente...\n\n[Verse 1]\nSua letra aqui...\n\n[Chorus]\nRefrao aqui..."}
         rows={10}
         className="w-full px-4 py-3 rounded-xl bg-[#0f0a1a] border border-[#2d2250] text-white placeholder-gray-600 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none transition-all text-sm font-mono leading-relaxed resize-y"
       />
 
       <p className="text-xs text-gray-500">
-        Dica: Escreva o tema no idioma desejado — a letra sera gerada no mesmo idioma. Voce pode incluir instrucoes de arranjo entre colchetes, como [Solo de Guitarra] ou [Intro com Piano].
+        Dica: Escreva o tema no idioma desejado â a letra sera gerada no mesmo idioma. Voce pode incluir instrucoes de arranjo entre colchetes, como [Solo de Guitarra] ou [Intro com Piano].
       </p>
     </div>
   );
